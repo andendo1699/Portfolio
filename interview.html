@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anden Do — Shopify developer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #14171c;
+      --body: #3a3f47;
+      --muted: #7a7f87;
+      --line: #e6e2d9;
+      --paper: #faf8f3;
+      --card: #ffffff;
+      --accent: #1d6b47;
+      --accent-ink: #134a31;
+      --accent-soft: #e5f0e9;
+      --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+      --text: "Manrope", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { font-family: var(--text); color: var(--ink); background: #e9e6df; }
+    button { font: inherit; cursor: pointer; }
+
+    /* ---------- viewer chrome ---------- */
+    .shell { min-height: 100%; display: grid; grid-template-rows: auto 1fr auto; }
+    .topbar, .bottombar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px; color: var(--muted); font-size: 13px;
+    }
+    .nav-btn { border: 1px solid #d6d2c9; background: #fff; border-radius: 6px; padding: 6px 12px; }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    .dots { display: flex; gap: 6px; margin-left: 6px; }
+    .dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 99px; background: #bdb9b1; }
+    .dots button.is-active { background: var(--accent); width: 18px; }
+
+    .stage-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; padding: 0 16px 8px; }
+    .frame-box { position: relative; box-shadow: 0 20px 60px rgba(20, 23, 28, 0.12); }
+
+    /* Slides are designed at 1280 × 720 (= 13.333in × 7.5in) and scaled on screen. */
+    .stage {
+      width: 1280px; height: 720px;
+      position: absolute; top: 0; left: 0;
+      transform-origin: 0 0;
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute; inset: 0;
+      display: none; flex-direction: column;
+      padding: 64px 80px 0;
+    }
+    .slide.is-active { display: flex; }
+    .slide-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+    .slide-foot {
+      height: 64px; flex: none;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13px; color: var(--muted); letter-spacing: 0.02em;
+    }
+    .slide-foot .num { font-family: var(--display); font-weight: 600; color: var(--ink); }
+    .slide-foot .num span { color: var(--muted); font-weight: 500; }
+
+    /* ---------- type ---------- */
+    h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: -0.025em; }
+    h1 { font-size: 104px; line-height: 0.95; font-weight: 700; }
+    h2 { font-size: 48px; line-height: 1.05; font-weight: 700; }
+    h3 { font-size: 22px; font-weight: 600; letter-spacing: -0.015em; }
+    p { margin: 0; }
+
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 14px;
+    }
+    .eyebrow::before { content: ""; width: 24px; height: 2px; background: var(--accent); }
+    .domain { margin-top: 10px; font-size: 16px; color: var(--muted); }
+    .lead { font-size: 22px; line-height: 1.45; color: var(--body); }
+
+    strong { color: var(--ink); font-weight: 700; }
+    code {
+      font-family: "JetBrains Mono", Menlo, Consolas, monospace; font-size: 0.86em;
+      background: var(--accent-soft); color: var(--accent-ink); padding: 2px 7px; border-radius: 5px;
+    }
+
+    /* check list */
+    .checks { list-style: none; margin: 0; padding: 0; }
+    .checks li {
+      position: relative; padding-left: 34px;
+      font-size: 19px; line-height: 1.45; color: var(--body);
+    }
+    .checks li + li { margin-top: 16px; }
+    .checks li::before {
+      content: ""; position: absolute; left: 0; top: 5px;
+      width: 20px; height: 20px; border-radius: 99px; background: var(--accent-soft);
+    }
+    .checks li::after {
+      content: ""; position: absolute; left: 7px; top: 9px;
+      width: 5px; height: 9px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg);
+    }
+
+    /* ---------- 1. title ---------- */
+    .title-grid { flex: 1; display: grid; grid-template-columns: 1fr 380px; gap: 72px; align-items: center; }
+    .hello { font-size: 22px; color: var(--muted); margin-bottom: 14px; }
+    .role-line { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      font-size: 15px; font-weight: 600; padding: 8px 16px; border-radius: 99px;
+      background: var(--card); border: 1px solid var(--line); color: var(--ink);
+    }
+    .pill.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .offer { margin-top: 44px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .offer div {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 18px 20px; font-size: 17px; line-height: 1.35; font-weight: 600;
+    }
+    .offer b { display: block; font-family: var(--display); color: var(--accent); font-size: 14px; margin-bottom: 10px; }
+    .today { margin-top: 28px; font-size: 17px; color: var(--muted); }
+    .portrait { position: relative; height: 470px; }
+    .portrait::before {
+      content: ""; position: absolute; inset: 28px -28px -28px 28px;
+      border-radius: 24px; background: var(--accent);
+    }
+    .portrait img {
+      position: relative; width: 100%; height: 100%; object-fit: cover; object-position: center 20%;
+      border-radius: 24px; display: block;
+    }
+
+    /* ---------- 2. timeline ---------- */
+    .tl-grid { flex: 1; display: grid; grid-template-columns: 330px 1fr; gap: 64px; align-items: center; }
+    .tl-grid .lead { margin-top: 20px; font-size: 19px; }
+    .timeline { position: relative; padding-left: 44px; }
+    .timeline::before { content: ""; position: absolute; left: 9px; top: 12px; bottom: 12px; width: 2px; background: var(--line); }
+    .tl-item { position: relative; padding: 22px 0; }
+    .tl-item + .tl-item { border-top: 1px solid var(--line); }
+    .tl-item::before {
+      content: ""; position: absolute; left: -44px; top: 28px;
+      width: 20px; height: 20px; border-radius: 99px; background: var(--paper); border: 2px solid var(--accent);
+    }
+    .tl-item:first-child::before { background: var(--accent); box-shadow: 0 0 0 6px var(--accent-soft); }
+    .tl-when { font-size: 14px; font-weight: 700; color: var(--accent); letter-spacing: 0.04em; text-transform: uppercase; }
+    .tl-item h3 { margin-top: 6px; font-size: 26px; }
+    .tl-item p { margin-top: 8px; font-size: 17px; line-height: 1.5; color: var(--body); }
+
+    /* ---------- project slides ---------- */
+    .proj { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 400px; gap: 56px; margin-top: 30px; padding-bottom: 8px; }
+    .browser {
+      align-self: start;
+      background: var(--card); border-radius: 14px; overflow: hidden;
+      border: 1px solid var(--line);
+      box-shadow: 0 24px 50px -20px rgba(20, 23, 28, 0.28);
+    }
+    .browser-bar {
+      height: 36px; display: flex; align-items: center; gap: 7px; padding: 0 14px;
+      background: #f1eee8; border-bottom: 1px solid var(--line);
+    }
+    .browser-bar i { width: 10px; height: 10px; border-radius: 99px; background: #d4cfc5; display: block; }
+    .browser-bar span {
+      margin-left: 14px; flex: 1; max-width: 300px; height: 22px; border-radius: 6px; background: #fff;
+      font-size: 12px; color: var(--muted); display: flex; align-items: center; padding: 0 10px;
+    }
+    .browser img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top center; }
+    .side { display: flex; flex-direction: column; justify-content: center; }
+    .kicker { font-family: var(--display); font-size: 28px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 26px; line-height: 1.15; }
+    .steps { margin-top: 28px; list-style: none; padding: 0; counter-reset: s; display: grid; gap: 10px; }
+    .steps li {
+      counter-increment: s; display: flex; align-items: center; gap: 14px;
+      font-size: 17px; font-weight: 600;
+    }
+    .steps li::before {
+      content: counter(s); width: 30px; height: 30px; flex: none; border-radius: 99px;
+      display: grid; place-items: center; font-family: var(--display); font-size: 14px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+
+    /* ---------- 5. WIRO ---------- */
+    .wiro-head { display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: end; }
+    .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 24px; }
+    .fact {
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px;
+      font-size: 15px; line-height: 1.4; color: var(--body);
+    }
+    .fact b { display: block; font-family: var(--display); font-size: 17px; color: var(--ink); margin-bottom: 3px; }
+    .mosaic {
+      flex: 1; min-height: 0; margin-top: 20px; margin-bottom: 4px;
+      display: grid; grid-template-columns: 1.25fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px;
+    }
+    .shot { margin: 0; position: relative; overflow: hidden; border-radius: 12px; background: #111; min-height: 0; }
+    .shot:first-child { grid-row: 1 / span 2; }
+    .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+    .shot figcaption {
+      position: absolute; left: 10px; bottom: 10px;
+      background: rgba(255, 255, 255, 0.94); color: var(--ink);
+      font-size: 13px; font-weight: 700; padding: 5px 11px; border-radius: 99px;
+    }
+
+    /* ---------- 6. short links ---------- */
+    .problem {
+      margin-top: 26px; display: flex; gap: 16px; align-items: center;
+      background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+      border-radius: 10px; padding: 18px 22px; font-size: 20px; color: var(--body);
+    }
+    .problem b { font-family: var(--display); color: var(--accent); font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; }
+    .flow { display: grid; grid-template-columns: 1fr 48px 1fr 48px 1.25fr; align-items: stretch; margin-top: 34px; }
+    .node {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px;
+      box-shadow: 0 10px 30px -18px rgba(20, 23, 28, 0.25);
+    }
+    .node .n {
+      width: 30px; height: 30px; border-radius: 99px; display: grid; place-items: center;
+      font-family: var(--display); font-weight: 600; font-size: 14px; color: #fff; background: var(--accent);
+      margin-bottom: 14px;
+    }
+    .node p { font-size: 18px; line-height: 1.4; font-weight: 600; }
+    .node p small { display: block; margin-top: 8px; font-size: 15px; font-weight: 500; color: var(--body); }
+    .node.final { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .node.final .n { background: #fff; color: var(--accent); }
+    .node.final p small { color: #d9ebe1; }
+    .node.final code { background: rgba(255, 255, 255, 0.16); color: #fff; }
+    .link { display: grid; place-items: center; color: var(--accent); }
+    .link svg { width: 28px; height: 28px; }
+    .cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 30px; }
+    .card { border-top: 2px solid var(--ink); padding-top: 14px; }
+    .card h3 { font-size: 18px; margin-bottom: 8px; }
+    .card p { font-size: 16px; line-height: 1.5; color: var(--body); }
+
+    /* ---------- 7. tier discount ---------- */
+    .tier-grid { display: grid; grid-template-columns: 380px 1fr; gap: 48px; margin-top: 30px; flex: 1; min-height: 0; }
+    .ladder {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px 18px;
+      display: flex; flex-direction: column;
+    }
+    .ladder-label { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .bars { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: end; margin-top: 16px; min-height: 180px; }
+    .bar { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+    .bar .fill {
+      border-radius: 10px 10px 4px 4px; background: var(--accent-soft); color: var(--accent-ink);
+      display: flex; align-items: flex-start; justify-content: center; padding-top: 12px;
+      font-family: var(--display); font-size: 24px; font-weight: 700;
+    }
+    .bar:nth-child(1) .fill { height: 45%; }
+    .bar:nth-child(2) .fill { height: 68%; }
+    .bar:nth-child(3) .fill { height: 92%; background: var(--accent); color: #fff; }
+    .bar span { margin-top: 10px; text-align: center; font-size: 15px; font-weight: 600; color: var(--body); }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; }
+    .panel h3 { font-size: 19px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+    .panel h3::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--accent); }
+    .panel .checks li { font-size: 16px; }
+    .panel .checks li + li { margin-top: 11px; }
+    .thanks {
+      margin: 22px 0 0; display: flex; justify-content: space-between; align-items: center;
+      background: var(--ink); color: #fff; border-radius: 14px; padding: 18px 26px;
+    }
+    .thanks strong { color: #fff; font-family: var(--display); font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+    .thanks span { font-size: 16px; color: #c9ccd1; }
+
+
+    /* ---------- 8. Q&A (screen only) ---------- */
+    .qa-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
+    .qa-hint { font-size: 15px; line-height: 1.5; color: var(--muted); text-align: right; }
+    .qa-list { flex: 1; min-height: 0; overflow-y: auto; margin-top: 22px; padding-right: 10px; padding-bottom: 12px; }
+    .qa-item { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+    .qa-item + .qa-item { margin-top: 8px; }
+    .qa-item summary {
+      list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px;
+      padding: 13px 18px; font-size: 17px; font-weight: 600;
+    }
+    .qa-item summary::-webkit-details-marker { display: none; }
+    .qa-item summary::after { content: "+"; margin-left: auto; font-size: 22px; color: var(--accent); font-weight: 500; }
+    .qa-item[open] summary::after { content: "−"; }
+    .qa-item[open] { border-color: var(--accent); }
+    .qa-n { font-family: var(--display); color: var(--muted); font-size: 14px; width: 22px; flex: none; }
+    .qa-tag {
+      flex: none; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--accent-ink); background: var(--accent-soft); padding: 4px 9px; border-radius: 99px;
+    }
+    .qa-q { line-height: 1.35; }
+    .qa-a { padding: 0 18px 16px 72px; }
+    .qa-a p { font-size: 17px; line-height: 1.6; color: var(--body); }
+    .qa-a b { color: var(--ink); }
+    .qa-tip { margin-top: 10px; font-size: 14px !important; color: var(--muted) !important; }
+    .prep-title { margin: 26px 0 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .prep-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .prep-item { border: 1px dashed #cfc9bd; border-radius: 12px; padding: 14px 16px; }
+    .prep-item .qa-q { margin-top: 10px; font-size: 15px; font-weight: 600; }
+    .prep-item .qa-tip { margin-top: 6px; }
+
+    /* ---------- notes ---------- */
+    .notes { display: none; }
+    .notes-panel {
+      display: none; margin-top: 14px; padding: 14px 18px;
+      background: #fff; border: 1px solid #d6d2c9; border-radius: 10px;
+      font-size: 16px; line-height: 1.55; white-space: pre-line;
+    }
+    body.show-notes .notes-panel { display: block; }
+
+    /* ---------- print ---------- */
+    @page { size: 13.333in 7.5in; margin: 0; }
+    @media print {
+      html, body { height: auto; background: #fff; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .shell { display: block; }
+      .topbar, .bottombar, .notes-panel, .slide.qa-slide { display: none !important; }
+      .stage-wrap { display: block; padding: 0; }
+      .frame-box { width: auto !important; height: auto !important; box-shadow: none; }
+      .stage { position: static; transform: none !important; height: auto; overflow: visible; }
+      .slide {
+        display: flex !important; position: relative !important; inset: auto !important;
+        width: 1280px; height: 720px; overflow: hidden;
+        break-after: page; page-break-after: always; background: var(--paper);
+      }
+      .slide.print-last { break-after: auto; page-break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <span>Anden Do</span>
+      <span id="slide-label">1 / 7</span>
+    </header>
+
+    <div class="stage-wrap">
+      <div class="frame-box" id="frame-box">
+      <main class="stage" id="stage">
+
+        <!-- 1. Intro -->
+        <section class="slide is-active">
+          <div class="slide-body">
+            <div class="title-grid">
+              <div>
+                <p class="hello">Hello, I'm</p>
+                <h1>Anden Do</h1>
+                <div class="role-line">
+                  <span class="pill accent">Shopify developer</span>
+                  <span class="pill">Vietnam</span>
+                  <span class="pill">6+ years</span>
+                </div>
+                <div class="offer">
+                  <div><b>01</b>Themes and apps</div>
+                  <div><b>02</b>Moving stores from other platforms to Shopify</div>
+                  <div><b>03</b>Fixing problems for merchants</div>
+                </div>
+                <p class="today">Today: some of my theme and app projects.</p>
+              </div>
+              <div class="portrait"><img src="avatar.jpg" alt="Anden Do" /></div>
+            </div>
+          </div>
+          <aside class="notes">
+            Hi, I'm Anden. I'm a Shopify developer from Vietnam.
+            I have more than six years of experience with Shopify. I build themes and apps, I move stores from other platforms to Shopify, and I fix problems for merchants.
+            Today I will show you some of my theme and app projects.
+          </aside>
+        </section>
+
+        <!-- 2. Experience -->
+        <section class="slide">
+          <div class="slide-body">
+            <div class="tl-grid">
+              <div>
+                <p class="eyebrow">Experience</p>
+                <h2>Where I worked</h2>
+                <p class="lead">Six years on Shopify — at agencies, product companies, and international partners.</p>
+              </div>
+              <div class="timeline">
+                <article class="tl-item">
+                  <p class="tl-when">Jun — Nov 2026</p>
+                  <h3>WIRO — UK agency</h3>
+                  <p>One shared theme for many brands. New sections, A/B tests, a wishlist app.</p>
+                </article>
+                <article class="tl-item">
+                  <p class="tl-when">2023 — 2026</p>
+                  <h3>Timind, then Shuei Trading</h3>
+                  <p>Shopify themes, store maintenance, apps, and web services for Shopify. Also a fulfillment and factory system for POD sellers.</p>
+                </article>
+                <article class="tl-item">
+                  <p class="tl-when">2020 — 2023</p>
+                  <h3>AHT Technology</h3>
+                  <p>Shopify themes for clients, a headless store in React.</p>
+                </article>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            Quickly, where I worked.
+            I started at AHT Technology in 2020. I built Shopify themes for clients. I also built a headless store with React.
+            From 2023, I worked at Timind. On Shopify, I built themes, maintained stores, and built apps. I also built some web services that connect to Shopify.
+            Timind also has its own factory, and a company that does fulfillment for other POD sellers.
+            So they built a fulfillment system, and a system to manage the factory. I helped build these systems.
+            In the second half of this year, I worked at WIRO, an agency in the UK. They have one shared theme, and many brands use it.
+          </aside>
+        </section>
+
+        <!-- 3. Personal Chic -->
+        <section class="slide">
+          <div class="slide-body">
+            <p class="eyebrow">Theme · Live store</p>
+            <h2>Personal Chic</h2>
+            <div class="proj">
+              <div class="browser">
+                <div class="browser-bar"><i></i><i></i><i></i><span>personalchic.com</span></div>
+                <img src="slides/personalchic.png" alt="Personal Chic homepage" />
+              </div>
+              <div class="side">
+                <p class="kicker">Personalized gifts</p>
+                <ul class="checks">
+                  <li>The customer adds a name, a photo, or some text.</li>
+                  <li>Handled by the <strong>Customily</strong> app.</li>
+                  <li>Each field is saved as a <strong>line item property</strong>.</li>
+                  <li>The preview template is created and designed in Customily.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            This is Personal Chic. It sells personalized gifts.
+            The customer can add a name, a photo, or a short text to the product.
+            This part is handled by an app called Customily.
+            Each field the customer fills in is saved as a line item property. So the order shows exactly what the customer chose.
+            The template that renders the preview, like you see here.
+            The template is created and designed inside the Customily app.
+          </aside>
+        </section>
+
+        <!-- 4. GloPro Golf -->
+        <section class="slide">
+          <div class="slide-body">
+            <p class="eyebrow">Theme · Live store</p>
+            <h2>GloPro Golf</h2>
+            <div class="proj">
+              <div class="browser">
+                <div class="browser-bar"><i></i><i></i><i></i><span>gloprogolf.com</span></div>
+                <img src="slides/glopro.png" alt="GloPro Golf homepage" />
+              </div>
+              <div class="side">
+                <p class="kicker">One product:<br />a putting aid</p>
+                <ul class="checks">
+                  <li>No catalog. The homepage must <strong>explain</strong> and <strong>sell</strong>.</li>
+                  <li>Built from Figma, November 2025.</li>
+                </ul>
+                <ol class="steps">
+                  <li>Hero</li>
+                  <li>How it works</li>
+                  <li>Coach quotes</li>
+                  <li>Price</li>
+                  <li>60-day refund</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+          <aside class="notes">
+            This is GloPro Golf. It is very different. There is only one product: a putting aid for golf.
+            There is no catalog. So the homepage has two jobs: explain the product, and sell it.
+            I built the theme in November 2025.
+            The page goes in this order: the hero, how it works, quotes from coaches, the price, and a 60-day refund.
+          </aside>
+        </section>
+
+        <!-- 5. WIRO -->
+        <section class="slide">
+          <div class="slide-body">
+            <p class="eyebrow">Agency work · WIRO</p>
+            <h2>One theme, many brands</h2>
+            <div class="facts">
+              <div class="fact"><b>One core theme</b>Each brand changes its own sections.</div>
+              <div class="fact"><b>Built from Dawn</b>New JS, new theme blocks, Tailwind CSS.</div>
+              <div class="fact"><b>Tested before QA</b>With Playwright and Percy.</div>
+            </div>
+            <div class="mosaic">
+              <figure class="shot"><img src="slides/kickgame.png" alt="Kick Game" /><figcaption>Kick Game</figcaption></figure>
+              <figure class="shot"><img src="slides/secretlinen.png" alt="Secret Linen Store" /><figcaption>Secret Linen Store</figcaption></figure>
+              <figure class="shot"><img src="slides/dropdead.png" alt="Drop Dead" /><figcaption>Drop Dead</figcaption></figure>
+              <figure class="shot"><img src="slides/revitive.png" alt="Revitive" style="object-position: left top" /><figcaption>Revitive</figcaption></figure>
+              <figure class="shot"><img src="slides/allrounder.png" alt="All Rounder Cricket" /><figcaption>All Rounder Cricket</figcaption></figure>
+            </div>
+          </div>
+          <aside class="notes">
+            This is my work at WIRO. All these stores are live.
+            WIRO has one core theme. Each brand starts from it, and then changes its own sections.
+            The core theme is built from Dawn. The team took Dawn and improved it.
+            They rewrote the JavaScript, restyled the sections, changed them to the new theme blocks, and moved the CSS to Tailwind.
+            They also use Playwright and Percy. Playwright tests the features, and Percy checks the screens. So the code is better before it goes to QA.
+            In short, they have a strict and lean workflow.
+          </aside>
+        </section>
+
+        <!-- 6. Short links -->
+        <section class="slide">
+          <div class="slide-body">
+            <p class="eyebrow">App 1</p>
+            <h2>Short links</h2>
+            <div class="problem"><b>Problem</b>The store has too many products to make redirects by hand.</div>
+            <div class="flow">
+              <div class="node"><div class="n">1</div><p>Product created<br />or updated</p></div>
+              <div class="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+              <div class="node"><div class="n">2</div><p>Webhook<br />to my app</p></div>
+              <div class="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+              <div class="node final"><div class="n">3</div><p>Shopify URL redirect<small><code>/PPF-tag</code> or <code>/product-id</code></small></p></div>
+            </div>
+            <div class="cards3">
+              <div class="card"><h3>No broken links</h3><p>Path already used? Add <code>-1</code>, <code>-2</code>… An old link never moves to another product.</p></div>
+              <div class="card"><h3>Admin tools</h3><p>List, edit, delete, and backfill old products.</p></div>
+              <div class="card"><h3>Per-shop data</h3><p>Data saved with Prisma, one shop at a time.</p></div>
+            </div>
+          </div>
+          <aside class="notes">
+            Now the apps. The first one is short links.
+            The problem: the store has a lot of products. Making a redirect for each product by hand is too slow.
+            So the app listens to two webhooks: product create and product update.
+            Then it makes a Shopify URL redirect. The short path is the PPF tag. If there is no tag, it uses the product ID.
+            If the path is already used, the app adds minus one, minus two, and so on. This is important: an old link never points to a different product.
+            The merchant can still list, edit and delete links in the admin. They can also run a backfill for old products.
+          </aside>
+        </section>
+
+        <!-- 7. Tier discount -->
+        <section class="slide print-last">
+          <div class="slide-body">
+            <p class="eyebrow">App 2</p>
+            <h2>Tier discount</h2>
+            <p class="lead" style="margin-top:14px">Buy more, save more. The merchant picks a product type and sets the tiers.</p>
+            <div class="tier-grid">
+              <div class="ladder">
+                <p class="ladder-label">Example</p>
+                <div class="bars">
+                  <div class="bar"><div class="fill">10%</div><span>Buy 2</span></div>
+                  <div class="bar"><div class="fill">15%</div><span>Buy 3</span></div>
+                  <div class="bar"><div class="fill">20%</div><span>Buy 5</span></div>
+                </div>
+              </div>
+              <div class="two">
+                <div class="panel">
+                  <h3>In the admin</h3>
+                  <ul class="checks">
+                    <li>Highlight one tier.</li>
+                    <li>Limit how many times it can be used.</li>
+                    <li>Product types come from the store's own catalog.</li>
+                  </ul>
+                </div>
+                <div class="panel">
+                  <h3>At checkout</h3>
+                  <ul class="checks">
+                    <li>A <strong>Shopify Function</strong> reads the settings.</li>
+                    <li>It finds cart lines of that product type.</li>
+                    <li>It gives the highest tier the quantity reaches.</li>
+                    <li>The theme does not calculate the price.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+            <div class="thanks"><strong>Thank you — any questions?</strong><span>andendo1699@gmail.com · andendo.com</span></div>
+          </div>
+          <aside class="notes">
+            The second app is a tier discount. The idea is simple: buy more, save more.
+            The merchant picks a product type, and sets the tiers. For example: buy two, get ten percent off.
+            The settings are saved on an automatic discount.
+            In the admin, the merchant can highlight one tier, and limit how many times the discount is used. The product type list comes from the store's own catalog.
+            At checkout, a Shopify Function reads the settings. It looks at the cart lines with that product type, and gives the highest tier the quantity reaches.
+            The theme does not calculate the price. So the price is always correct, even if the theme changes.
+            That's all from me. Thank you. I'm happy to answer any questions.
+          </aside>
+        </section>
+
+        <!-- 8. Interview practice (screen only, not printed) -->
+        <section class="slide qa-slide">
+          <div class="slide-body">
+            <div class="qa-head">
+              <div>
+                <p class="eyebrow">Practice · not in PDF</p>
+                <h2>Interview Q&amp;A — stories</h2>
+              </div>
+              <p class="qa-hint">Click a question to see the answer.<br />Short sentences. Say the <b>bold words</b>.</p>
+            </div>
+            <div class="qa-list">
+              <details class="qa-item">
+                <summary><span class="qa-n">01</span><span class="qa-tag">Story</span><span class="qa-q">Tell me about a problem you had while building one of your apps.</span></summary>
+                <div class="qa-a"><p>The first app I built was the tier discount app. I had one real problem, with the <b>usage limit</b>. To check if a customer already used the discount, I needed <b>read_customers</b>, but the app only had read_orders. I added the scope, but it still didn't work, because the <b>access token</b> was the old one. On my dev store I reinstalled the app, and Shopify gave a new token. Now I know: when scopes change, the merchant must approve again.</p><p class="qa-tip">💡 Kể đủ 4 bước: vấn đề → tìm nguyên nhân → sửa → bài học.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">02</span><span class="qa-tag">Apps</span><span class="qa-q">The app is live on a real store and needs a new scope. Do you ask the merchant to uninstall it?</span></summary>
+                <div class="qa-a"><p>No. I add the scope in <b>shopify.app.toml</b> and run <b>shopify app deploy</b>. Shopify asks the merchant to <b>approve</b> the new access, and the app gets a new token. No uninstall. For customer data, I also request <b>protected customer data access</b> in the Partner Dashboard.</p><p class="qa-tip">💡 Câu nhớ nhanh: “No uninstall. Update scopes, deploy, merchant approves.”</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">03</span><span class="qa-tag">Workflow</span><span class="qa-q">If you change the core theme, how do you make sure other brands don't break?</span></summary>
+                <div class="qa-a"><p>The WIRO workflow is a bit different. Every version of the core goes through <b>QA</b> first. Each brand project starts from the core, but lives in its <b>own repository</b>. So a change in the core does not affect the other projects.</p><p class="qa-tip">💡 Sửa giả định sai của người hỏi một cách lịch sự.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">04</span><span class="qa-tag">Workflow</span><span class="qa-q">Then how does a brand project get a core update?</span></summary>
+                <div class="qa-a"><p>We bring the update in <b>by hand</b>, or with a git cherry-pick. Every ticket goes through <b>QA</b> before release, so if it causes a bug in a brand's store, QA catches it before it goes live.</p><p class="qa-tip">💡 Tránh nói “maybe” — nói chắc chắn.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">05</span><span class="qa-tag">Performance</span><span class="qa-q">“My store is slow on mobile.” What do you check first, and what do you fix?</span></summary>
+                <div class="qa-a"><p>First the <b>Web performance report</b> in the admin (real users), then <b>PageSpeed Insights</b> on home, collection and product. Usually: <b>too many apps</b> or old app code; <b>big images</b> → image_url, srcset, lazy load; the <b>hero image</b> → no lazy load, preload it for LCP; <b>heavy JS</b> → defer, remove unused scripts. Then test again and compare.</p><p class="qa-tip">💡 Phải có ví dụ cụ thể, không chỉ “tìm vấn đề rồi sửa”.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">06</span><span class="qa-tag">Performance</span><span class="qa-q">“I need all my apps.” What can you do then?</span></summary>
+                <div class="qa-a"><p>I don't edit <b>content_for_header</b> — Shopify says not to, and it can break apps. Instead: turn on <b>app embeds/blocks only on pages that need them</b>; <b>load widgets later</b> (on click or scroll); remove <b>old code</b> from uninstalled apps; and if a heavy app does a small thing, <b>build it in the theme</b>.</p><p class="qa-tip">💡 Không nói chuyện thêm defer vào content_for_header.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">07</span><span class="qa-tag">Data</span><span class="qa-q">Metafields vs metaobjects — when do you use each?</span></summary>
+                <div class="qa-a"><p>A <b>metafield</b> is extra data on one thing that exists — a product, a customer, a discount. Like my tier settings on the discount. A <b>metaobject</b> is my own content type, with many fields, <b>reusable</b> in many places — like a size chart for many products. They work together: a product metafield can <b>point to</b> a metaobject.</p><p class="qa-tip">💡 Metafield = extra field on one thing. Metaobject = my own reusable type.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">08</span><span class="qa-tag">Situation</span><span class="qa-q">The Figma design is bad or very hard on mobile, and the deadline is in two days.</span></summary>
+                <div class="qa-a"><p>Most designs can be built. But if I see a real problem, I tell the client <b>early</b>. I explain it simply, and give <b>one or two options</b> with a quick screenshot or demo. We choose together. If needed, I build the <b>simple version first</b> to meet the deadline, then improve it.</p><p class="qa-tip">💡 Bỏ câu “I can do anything”.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">09</span><span class="qa-tag">Teamwork</span><span class="qa-q">Tell me about a time you disagreed with someone on your team.</span></summary>
+                <div class="qa-a"><p>Sometimes QA and I see a ticket differently. Once, QA reported <b>[issue]</b> as a bug, but I thought <b>[reason]</b>. I didn't argue — I <b>[checked Figma / sent a video / asked the designer]</b>. In the end, <b>[result]</b>. I learned <b>[lesson]</b>.</p><p class="qa-tip">💡 Điền bằng chuyện thật. Đừng mở đầu bằng “most devs have problems with QA”.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">10</span><span class="qa-tag">Theme</span><span class="qa-q">Add to cart: how do the drawer, cart count and free-shipping bar update without reload? What if an app changes the cart too?</span></summary>
+                <div class="qa-a"><p>I call <b>/cart/add.js</b> with the <b>sections</b> parameter. Shopify returns the <b>new HTML</b> for those sections in one response, so I just replace it — no price math in JS. Then I send a <b>cart update event</b>. Problems: <b>old data on screen</b> when an app changes the cart, and <b>race conditions</b>. Fix: listen for app events or re-fetch <b>/cart.js</b>, and <b>queue</b> cart requests.</p><p class="qa-tip">💡 Câu nhớ nhanh: “/cart/add.js + sections = new HTML in one request.”</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">11</span><span class="qa-tag">Apps</span><span class="qa-q">Why a Shopify Function, not JavaScript in the theme? What are the limits?</span></summary>
+                <div class="qa-a"><p>The price must be correct <b>everywhere</b> — cart, checkout, order. JS only changes the storefront, and runs in the browser, so a customer could change it. A Function runs <b>on Shopify's servers</b>. Limits: <b>no external API calls</b> — only the <b>input query</b>; it must run <b>very fast</b>; <b>size limits</b> on input and output. So I keep config small, in a <b>metafield</b>.</p><p class="qa-tip">💡 Quên số thì nói: “I don't remember the exact numbers, but…”</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">12</span><span class="qa-tag">Apps</span><span class="qa-q">How do you make webhook handling reliable — duplicates, or your server is down?</span></summary>
+                <div class="qa-a"><p>I <b>verify the HMAC</b>, then <b>return 200 quickly</b>. My handler is <b>idempotent</b>: before I create a redirect, I check if the product already has a link — otherwise a duplicate webhook makes a <b>-1</b> link for the same product. If my server is down, Shopify <b>retries</b>, and my <b>backfill</b> button fixes anything still missed.</p><p class="qa-tip">💡 4 từ khoá: HMAC → 200 fast → idempotent → retry + backfill.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">13</span><span class="qa-tag">Personal</span><span class="qa-q">You were at WIRO only a few months. Why did you leave?</span></summary>
+                <div class="qa-a"><p>I work for <b>Thuận Thành</b>, an outsourcing company in Vietnam. They <b>assign me to projects</b> with international partners. WIRO had extra work this year; now those projects are <b>finished</b>, so I'm ready for a new one. I really value working with international agencies — at WIRO I learned Playwright and Percy before QA.</p><p class="qa-tip">💡 Không dùng “mercenary”, “they don't need me”. Nhớ sửa CV cho khớp.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">14</span><span class="qa-tag">Personal</span><span class="qa-q">Why do you want to join us?</span></summary>
+                <div class="qa-a"><p>I want to join you because <b>[something specific about this company]</b>. I think my experience with <b>[themes / apps / Functions / migration]</b> can help your team, and I can learn from you too.</p><p class="qa-tip">💡 Chuẩn bị riêng cho từng công ty.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">15</span><span class="qa-tag">Remote</span><span class="qa-q">We're in a different time zone. A ticket is unclear when you start your day.</span></summary>
+                <div class="qa-a"><p>I'm happy to work in <b>your time zone</b>, so we can talk directly. If something is unclear, I <b>ask early</b> and write my questions clearly in the ticket.</p><p class="qa-tip">💡 Nói nhẹ nhàng, không hỏi ngược “why is the team asleep”.</p></div>
+              </details>
+              <p class="prep-title">Still to prepare</p>
+              <div class="prep-grid">
+              <div class="prep-item"><span class="qa-tag">Migration</span><p class="qa-q">Tell me about one migration you did.</p><p class="qa-tip">Câu trả lời mẫu ở Technical Q&amp;A #17. Chuẩn bị thêm 1 câu chuyện thật.</p></div>
+              <div class="prep-item"><span class="qa-tag">Fulfillment</span><p class="qa-q">What did you build in the fulfillment system?</p><p class="qa-tip">Chuẩn bị 1–2 ví dụ cụ thể: nhận đơn từ Shopify, chia đơn cho xưởng, trạng thái, tracking.</p></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. Technical Q&A (screen only, not printed) -->
+        <section class="slide qa-slide">
+          <div class="slide-body">
+            <div class="qa-head">
+              <div>
+                <p class="eyebrow">Practice · not in PDF</p>
+                <h2>Technical Q&amp;A</h2>
+              </div>
+              <p class="qa-hint">Shopify knowledge questions.<br />Say the <b>bold words</b> — link to your projects.</p>
+            </div>
+            <div class="qa-list">
+              <details class="qa-item">
+                <summary><span class="qa-n">01</span><span class="qa-tag">Liquid</span><span class="qa-q">Show a “Sale” badge, and a “New” badge for products from the last 30 days.</span></summary>
+                <div class="qa-a"><p>I make one snippet, <b>badge.liquid</b>, and <b>render</b> it in the product card. Sale: if <b>compare_at_price</b> is bigger than <b>price</b>. New: I turn <b>now</b> and <b>product.created_at</b> into seconds with <b>date: '%s'</b>, subtract, and check if it is less than 30 days. But Shopify <b>caches</b> pages, so “now” can be old. If it must be exact, I use a <b>tag</b> or a <b>metafield</b> instead.</p><p class="qa-tip">💡 Điểm cộng: nói được vấn đề cache của 'now'.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">02</span><span class="qa-tag">Theme</span><span class="qa-q">What changed with Online Store 2.0?</span></summary>
+                <div class="qa-a"><p>Templates are <b>JSON</b> files, so merchants can add <b>sections on every page</b>, not only the homepage. Sections have <b>blocks</b>. Apps add <b>app blocks</b> instead of editing theme code. And merchants can connect <b>metafields</b> to settings with <b>dynamic sources</b>.</p><p class="qa-tip">💡 4 ý: JSON templates · sections everywhere · app blocks · dynamic sources.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">03</span><span class="qa-tag">Theme</span><span class="qa-q">Section, block, snippet — what's the difference?</span></summary>
+                <div class="qa-a"><p>A <b>section</b> is a big part of the page with its own settings, the merchant can add and move it. A <b>block</b> is a small part inside a section, like a heading or a button. A <b>snippet</b> is reusable code for developers, the merchant doesn't see it. New <b>theme blocks</b> live in the <b>blocks/</b> folder, can be used in many sections, and can be <b>nested</b>.</p><p class="qa-tip">💡 Liên hệ WIRO: “At WIRO, we moved sections to the new theme blocks.”</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">04</span><span class="qa-tag">Liquid</span><span class="qa-q">render vs include?</span></summary>
+                <div class="qa-a"><p><b>include</b> is deprecated. <b>render</b> has its <b>own scope</b>: the snippet only sees the variables I pass in. So it is safer and faster. I can also use <b>render … for</b> to loop.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">05</span><span class="qa-tag">Theme</span><span class="qa-q">How do filters, quick view, or the cart update without reloading the page?</span></summary>
+                <div class="qa-a"><p>With the <b>Section Rendering API</b>. I add <b>?section_id=</b> or <b>sections=</b> to the request, and Shopify returns the <b>HTML of that section</b>. For filters I use <b>collection.filters</b> from Search &amp; Discovery, and update the URL with the filter params.</p><p class="qa-tip">💡 Liên hệ câu cart drawer đã luyện.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">06</span><span class="qa-tag">Liquid</span><span class="qa-q">A collection has 500 products. What happens in Liquid?</span></summary>
+                <div class="qa-a"><p>Without <b>paginate</b>, Liquid only gives the first <b>50 products</b>. So I wrap the loop in <b>{% paginate collection.products by 24 %}</b>. I also avoid loops inside loops over many products, and avoid <b>all_products</b>, because it has a limit and is slow.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">07</span><span class="qa-tag">Apps</span><span class="qa-q">App block vs app embed?</span></summary>
+                <div class="qa-a"><p>Both come from a <b>theme app extension</b>. An <b>app block</b> goes <b>inside a section</b>, where the merchant puts it — like reviews on the product page. An <b>app embed</b> is <b>global</b>, in the head or body — like a chat widget. Both are removed when the app is uninstalled, so <b>no leftover code</b>.</p><p class="qa-tip">💡 Liên hệ câu performance: “old app code” là vấn đề của cách cũ.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">08</span><span class="qa-tag">APIs</span><span class="qa-q">Admin API vs Storefront API?</span></summary>
+                <div class="qa-a"><p>The <b>Admin API</b> is for the <b>backend</b>: it manages the store — products, orders, discounts — and needs an <b>access token with scopes</b>. My apps use it. The <b>Storefront API</b> is for <b>customers</b>: products, cart, checkout, for <b>headless</b> stores and Hydrogen. It is public and safe to call from the browser.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">09</span><span class="qa-tag">APIs</span><span class="qa-q">GraphQL rate limits — and how do you get a lot of data?</span></summary>
+                <div class="qa-a"><p>Shopify GraphQL uses <b>query cost</b>, like a bucket that refills every second. I ask only for the fields I need, and I read <b>extensions.cost</b> in the response. For a lot of data, like a backfill of every product, I use <b>bulk operations</b>: Shopify runs the query and gives me one <b>JSONL file</b>. For pages I use <b>cursor pagination</b>: <b>first</b>, <b>after</b>, <b>pageInfo</b>.</p><p class="qa-tip">💡 Liên hệ nút backfill của app short link.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">10</span><span class="qa-tag">Apps</span><span class="qa-q">How does an embedded app authenticate? Online vs offline token?</span></summary>
+                <div class="qa-a"><p>In the admin, <b>App Bridge</b> gives the frontend a <b>session token</b> (a JWT). My backend checks it on every request. To call Shopify, the app uses an <b>access token</b>. An <b>offline</b> token doesn't expire with the user, so I use it for <b>webhooks and background jobs</b> — like the short-link app. An <b>online</b> token belongs to one staff user.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">11</span><span class="qa-tag">Data</span><span class="qa-q">How do you use metafields in the theme and in an app?</span></summary>
+                <div class="qa-a"><p>I create a <b>metafield definition</b> with a type, then read it in Liquid: <b>product.metafields.custom.material.value</b>. For app settings, I use an <b>app-owned namespace</b> ($app), so other apps can't change it. My tier discount saves its config like that, and the Function reads it.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">12</span><span class="qa-tag">Checkout</span><span class="qa-q">Can you still edit checkout.liquid? What do you use now?</span></summary>
+                <div class="qa-a"><p>No, <b>checkout.liquid is deprecated</b>. Now we use <b>Checkout Extensibility</b>: <b>Checkout UI extensions</b> to add UI, <b>Shopify Functions</b> for logic like discounts, shipping and payment rules, and <b>web pixels</b> for tracking. The checkout <b>branding</b> is set in the editor or the API.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">13</span><span class="qa-tag">Checkout</span><span class="qa-q">What can Shopify Functions do, besides discounts?</span></summary>
+                <div class="qa-a"><p><b>Delivery customization</b> — hide or rename shipping methods. <b>Payment customization</b> — hide a payment method. <b>Cart and checkout validation</b> — block an order, like a max quantity. <b>Cart transform</b> — bundles.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">14</span><span class="qa-tag">Markets</span><span class="qa-q">How do you handle many languages and currencies?</span></summary>
+                <div class="qa-a"><p>With <b>Shopify Markets</b>. In the theme, no hard-coded text: I use locale files and the <b>t</b> filter. Prices use <b>money filters</b>, so the currency changes automatically. The <b>localization form</b> lets customers pick a country and language. Content is translated with <b>Translate &amp; Adapt</b>.</p><p class="qa-tip">💡 Liên hệ Personal Chic: nhiều store UK, US, FR, DE, IT.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">15</span><span class="qa-tag">Workflow</span><span class="qa-q">How do you deploy theme changes to a live store safely?</span></summary>
+                <div class="qa-a"><p>I work on a <b>Git branch</b> and test with <b>shopify theme dev</b>. I run <b>theme check</b>. Then I push to an <b>unpublished theme</b> for QA and the client to review. After approval, I publish it — and I keep the old theme as a <b>backup</b>, so I can roll back in one click. Or I use the <b>GitHub integration</b>: a branch connected to a theme.</p><p class="qa-tip">💡 Nhắc: “never edit the live theme directly.”</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">16</span><span class="qa-tag">Headless</span><span class="qa-q">What is Hydrogen? When would you go headless?</span></summary>
+                <div class="qa-a"><p><b>Hydrogen</b> is Shopify's <b>React</b> framework, built on <b>React Router</b> (formerly Remix), hosted on <b>Oxygen</b>. It uses the <b>Storefront API</b>. Go headless when you need a very <b>custom experience</b> or many data sources. But it costs more to build and maintain — for most stores, a <b>Liquid theme is enough</b>.</p><p class="qa-tip">💡 Liên hệ AHT: “I built a headless store with React.”</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">17</span><span class="qa-tag">Migration</span><span class="qa-q">How do you migrate a store to Shopify?</span></summary>
+                <div class="qa-a"><p>I move <b>products, customers, and orders</b> — often with <b>Matrixify</b> and CSV files. The most important part is <b>SEO</b>: I map every old URL to the new one and create <b>URL redirects</b>. Then I check images, variants, and test orders before launch.</p><p class="qa-tip">💡 Thêm 1 ví dụ thật: từ nền tảng nào sang.</p></div>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- JavaScript Q&A (screen only, not printed) -->
+        <section class="slide qa-slide">
+          <div class="slide-body">
+            <div class="qa-head">
+              <div>
+                <p class="eyebrow">Practice · not in PDF</p>
+                <h2>JavaScript Q&amp;A</h2>
+              </div>
+              <p class="qa-hint">Core JS, async, DOM, browser.<br />Give a <b>Shopify example</b> when you can.</p>
+            </div>
+            <div class="qa-list">
+              <details class="qa-item">
+                <summary><span class="qa-n">01</span><span class="qa-tag">Basics</span><span class="qa-q">var, let, const — what's the difference?</span></summary>
+                <div class="qa-a"><p><b>var</b> is function-scoped and is hoisted, so it can cause bugs. <b>let</b> and <b>const</b> are <b>block-scoped</b>. I use <b>const</b> by default, and <b>let</b> only when the value changes. Note: const doesn't make an object <b>immutable</b> — I can still change its properties.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">02</span><span class="qa-tag">Basics</span><span class="qa-q">== vs ===?</span></summary>
+                <div class="qa-a"><p><b>==</b> converts types before comparing, so <b>'1' == 1</b> is true. <b>===</b> checks value <b>and</b> type. I always use <b>===</b>.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">03</span><span class="qa-tag">Core</span><span class="qa-q">What is a closure?</span></summary>
+                <div class="qa-a"><p>A function that <b>remembers the variables</b> from where it was created, even after the outer function has finished. Example: a <b>debounce</b> function keeps its <b>timer</b> in a closure. Closures are also used for private data.</p><p class="qa-tip">💡 Dùng debounce làm ví dụ — nối luôn sang câu #7.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">04</span><span class="qa-tag">Core</span><span class="qa-q">What is “this”? And arrow functions?</span></summary>
+                <div class="qa-a"><p><b>this</b> depends on <b>how the function is called</b>: on an object, it's the object; in a class, it's the instance. An <b>arrow function</b> has no own this — it uses the <b>this from outside</b>. That's why I use arrows in event listeners inside a class, so this is still the component.</p><p class="qa-tip">💡 Ví dụ: trong custom element của Dawn, this = element.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">05</span><span class="qa-tag">Async</span><span class="qa-q">Explain the event loop.</span></summary>
+                <div class="qa-a"><p>JavaScript runs on <b>one thread</b>. Slow work like fetch or timers is handled outside, and the callbacks wait in a <b>queue</b>. When the call stack is empty, the event loop takes the next one. <b>Promises (microtasks)</b> run before <b>setTimeout (macrotasks)</b>. So I never block the thread with heavy loops.</p><p class="qa-tip">💡 Câu nhớ: one thread · queue · microtasks trước macrotasks.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">06</span><span class="qa-tag">Async</span><span class="qa-q">Promises and async/await — how do you handle errors?</span></summary>
+                <div class="qa-a"><p><b>async/await</b> is a cleaner way to write promises. I use <b>try/catch</b> for errors. Important: <b>fetch does not throw on 404 or 500</b>, so I check <b>response.ok</b>. To run requests at the same time, I use <b>Promise.all</b>, or <b>Promise.allSettled</b> if one can fail.</p><p class="qa-tip">💡 Điểm cộng: nói được fetch không throw khi 4xx/5xx.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">07</span><span class="qa-tag">Performance</span><span class="qa-q">Debounce vs throttle?</span></summary>
+                <div class="qa-a"><p><b>Debounce</b>: wait until the user <b>stops</b>, then run once — like <b>predictive search</b> while typing. <b>Throttle</b>: run <b>at most once every X ms</b> — like a <b>scroll</b> or resize handler, for a sticky header.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">08</span><span class="qa-tag">DOM</span><span class="qa-q">What is event delegation?</span></summary>
+                <div class="qa-a"><p>I add <b>one listener on a parent</b>, not one on every child. Events <b>bubble up</b>, so I check <b>event.target.closest()</b>. It's faster, and it works for elements added later — like product cards loaded by <b>infinite scroll</b> or <b>filters</b>.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">09</span><span class="qa-tag">Shopify JS</span><span class="qa-q">What are Web Components? Why does Dawn use them?</span></summary>
+                <div class="qa-a"><p><b>Custom elements</b>: I create my own tag, like <b>&lt;cart-drawer&gt;</b>, with a class that extends <b>HTMLElement</b>. <b>connectedCallback</b> runs when it is added to the page. Dawn uses them because they need <b>no framework</b>, they're light, and they work well with HTML from Liquid and the <b>Section Rendering API</b>.</p><p class="qa-tip">💡 Rất hay bị hỏi với Shopify dev.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">10</span><span class="qa-tag">Browser</span><span class="qa-q">Script loading: async vs defer?</span></summary>
+                <div class="qa-a"><p>Both download without blocking HTML. <b>defer</b> runs <b>after the HTML is parsed</b>, in order — good for theme scripts. <b>async</b> runs <b>as soon as it's downloaded</b>, in any order — good for independent scripts like analytics.</p><p class="qa-tip">💡 Liên hệ câu performance đã luyện.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">11</span><span class="qa-tag">Browser</span><span class="qa-q">localStorage, sessionStorage, cookies?</span></summary>
+                <div class="qa-a"><p><b>localStorage</b> stays until cleared. <b>sessionStorage</b> is cleared when the tab closes. <b>Cookies</b> are small and are <b>sent to the server</b> with every request. At WIRO, the wishlist for <b>guests</b> was saved in the browser, and for signed-in customers in a <b>metafield</b>.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">12</span><span class="qa-tag">Data</span><span class="qa-q">Shallow copy vs deep copy?</span></summary>
+                <div class="qa-a"><p>A shallow copy — <b>{...obj}</b> — copies only the first level; nested objects are still <b>shared</b>. For a deep copy, I use <b>structuredClone()</b>.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">13</span><span class="qa-tag">Data</span><span class="qa-q">map, filter, reduce — give an example.</span></summary>
+                <div class="qa-a"><p><b>map</b> changes each item, <b>filter</b> keeps some items, <b>reduce</b> makes one value. Example: total cart quantity = <b>cart.items.reduce((sum, item) =&gt; sum + item.quantity, 0)</b>.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">14</span><span class="qa-tag">Browser</span><span class="qa-q">What is CORS? Why can't my theme call my app's server directly?</span></summary>
+                <div class="qa-a"><p>The browser blocks requests to <b>another domain</b> unless that server allows it. On Shopify, I use an <b>App Proxy</b>: the request goes to <b>store.com/apps/…</b>, so it's the <b>same domain</b>, and Shopify forwards it with a <b>signature</b> that my server checks.</p><p class="qa-tip">💡 Liên hệ câu security senior.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">15</span><span class="qa-tag">Performance</span><span class="qa-q">How do you make JavaScript faster on the page?</span></summary>
+                <div class="qa-a"><p>Load less: <b>defer</b>, and load code <b>only on pages that need it</b>, or when the element is visible with <b>IntersectionObserver</b>. Avoid <b>layout thrashing</b>: don't read and write the DOM again and again in a loop. And <b>debounce</b> heavy event handlers.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">16</span><span class="qa-tag">Modern</span><span class="qa-q">TypeScript — do you use it? Why?</span></summary>
+                <div class="qa-a"><p>Yes, in apps. TypeScript catches <b>type errors before running</b>, and makes code easier for the <b>team</b> to read. Shopify's GraphQL can <b>generate types</b>, so the API data is typed too.</p><p class="qa-tip">💡 Trả lời đúng mức bạn đã dùng thật.</p></div>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- Senior Q&A (screen only, not printed) -->
+        <section class="slide qa-slide">
+          <div class="slide-body">
+            <div class="qa-head">
+              <div>
+                <p class="eyebrow">Practice · not in PDF</p>
+                <h2>Senior Q&amp;A</h2>
+              </div>
+              <p class="qa-hint">Architecture, leadership, trade-offs.<br />Seniors explain <b>why</b>, not only how.</p>
+            </div>
+            <div class="qa-list">
+              <details class="qa-item">
+                <summary><span class="qa-n">01</span><span class="qa-tag">Architecture</span><span class="qa-q">A merchant asks for a feature. How do you decide: theme, app, or Shopify Function?</span></summary>
+                <div class="qa-a"><p>I ask: <b>where does it run</b>, and <b>who owns the data</b>? If it is only UI on the storefront, I build it in the <b>theme</b>. If it changes <b>price, shipping, or payment</b>, it must be a <b>Function</b>, because the checkout must be correct. If it needs a <b>database, admin UI, or background jobs</b>, it is an <b>app</b>. And first, I check if a <b>native feature</b> or a good existing app already does it.</p><p class="qa-tip">💡 Ví dụ: tier discount = app + Function, vì giá phải đúng ở checkout.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">02</span><span class="qa-tag">Architecture</span><span class="qa-q">How would you build one theme for many stores or brands?</span></summary>
+                <div class="qa-a"><p>One <b>core theme</b> with clean, reusable sections and theme blocks. Brand differences go in <b>settings and CSS variables</b>, not copied code. Each store has its <b>own branch or repo</b>, and we bring core fixes in on purpose, with QA. I've done both: <b>branch per store</b> at Personal Chic, and <b>core + separate repos</b> at WIRO.</p><p class="qa-tip">💡 Đây là kinh nghiệm thật của bạn — kể tự tin.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">03</span><span class="qa-tag">System design</span><span class="qa-q">Design a sync between Shopify and an ERP or warehouse system.</span></summary>
+                <div class="qa-a"><p>Shopify → ERP: <b>webhooks</b> (orders/create, products/update) go into a <b>queue</b>, and a worker sends them on. The handler is <b>idempotent</b>, with <b>retries</b>. ERP → Shopify: update inventory with <b>GraphQL</b>, watching the <b>rate limit</b>; for big imports, <b>bulk operations</b>. And a <b>daily reconciliation job</b> compares both sides, because webhooks can be missed.</p><p class="qa-tip">💡 Liên hệ hệ thống fulfillment ở Timind.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">04</span><span class="qa-tag">System design</span><span class="qa-q">Your app must handle thousands of stores. What changes?</span></summary>
+                <div class="qa-a"><p>Every row is <b>scoped by shop</b>. Webhooks return 200 fast and go to a <b>queue</b>. I respect <b>rate limits per shop</b> and use <b>bulk operations</b> for big data. I add <b>logging and monitoring</b>, and handle the mandatory <b>GDPR webhooks</b>: customers/data_request, customers/redact, shop/redact.</p><p class="qa-tip">💡 Liên hệ short-link app: Prisma, one shop at a time.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">05</span><span class="qa-tag">Incident</span><span class="qa-q">Black Friday. Checkout or add-to-cart is broken. What do you do?</span></summary>
+                <div class="qa-a"><p>First, <b>stop the damage</b>: roll back to the <b>backup theme</b>, or turn off the app or feature that changed. Then <b>tell the client</b> what happened and what I'm doing. When it is stable, I find the <b>root cause</b>, fix it properly, and write a short <b>post-mortem</b> so it doesn't happen again — for example, a <b>code freeze</b> before big sales.</p><p class="qa-tip">💡 Thứ tự: rollback → communicate → root cause → prevent.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">06</span><span class="qa-tag">Quality</span><span class="qa-q">How do you test Shopify work?</span></summary>
+                <div class="qa-a"><p><b>Theme check</b> for Liquid. <b>Playwright</b> for key flows: add to cart, cart drawer, checkout start. <b>Percy</b> for visual changes. For Functions, I test with <b>sample input JSON</b> using the Shopify CLI. And <b>QA</b> on an unpublished theme before every release.</p><p class="qa-tip">💡 Liên hệ WIRO: Playwright + Percy.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">07</span><span class="qa-tag">Quality</span><span class="qa-q">What do you look for in a code review?</span></summary>
+                <div class="qa-a"><p>First, <b>does it work</b> and match the ticket. Then <b>performance</b>: loops in Liquid, image sizes, extra JS. <b>Security</b>: no secrets, HMAC checked. <b>Readability</b>: names, small functions, no copied code. I explain <b>why</b>, and I separate “must fix” from “nice to have”.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">08</span><span class="qa-tag">Leadership</span><span class="qa-q">How do you help a junior developer?</span></summary>
+                <div class="qa-a"><p>I give them a <b>small, real ticket</b> and pair with them at the start. I review their code and <b>explain why</b>, not just “change this”. I share <b>checklists</b> — for example, performance and accessibility. And I let them ask questions <b>without feeling bad</b>.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">09</span><span class="qa-tag">Planning</span><span class="qa-q">How do you estimate a project? What if the client keeps adding features?</span></summary>
+                <div class="qa-a"><p>I split it into <b>small tasks</b>, estimate each one, and add a <b>buffer</b> for QA and unknowns. I write down <b>what is in and out of scope</b>. If the client adds something, I say clearly how it affects the <b>time or cost</b>, and we choose: add time, or move it to <b>phase 2</b>.</p><p class="qa-tip">💡 Không bao giờ âm thầm nhận thêm việc.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">10</span><span class="qa-tag">Trade-offs</span><span class="qa-q">When do you refactor, and when do you leave old code?</span></summary>
+                <div class="qa-a"><p>I refactor when the old code <b>slows us down every time</b>, or causes <b>bugs</b>. I don't refactor just because it is ugly. I do it <b>step by step</b>, with tests, and I explain the <b>business value</b> to the client — like faster pages or faster development. WIRO's move from Dawn to Tailwind and theme blocks is a good example.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">11</span><span class="qa-tag">Security</span><span class="qa-q">What are the main security points for a Shopify app?</span></summary>
+                <div class="qa-a"><p>Verify <b>webhook HMAC</b> and <b>session tokens</b>. Verify the <b>signature</b> on app proxy requests. Ask for the <b>minimum scopes</b>. Keep <b>secrets on the server</b>, never in the theme. Store <b>customer data</b> only when needed, and handle the <b>GDPR webhooks</b>.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">12</span><span class="qa-tag">Platform</span><span class="qa-q">How do you keep up with Shopify changes?</span></summary>
+                <div class="qa-a"><p>Shopify releases a new <b>API version every quarter</b>, and each one is supported for about a year. So I follow the <b>developer changelog</b> and plan upgrades early. Big recent changes: <b>checkout.liquid → Checkout Extensibility</b>, <b>Scripts → Functions</b>, <b>REST → GraphQL</b>, and <b>theme blocks</b>.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">13</span><span class="qa-tag">Client</span><span class="qa-q">The client wants something you think is a bad technical idea.</span></summary>
+                <div class="qa-a"><p>I listen first — maybe I miss their <b>business reason</b>. Then I explain the <b>risk simply</b>, with data if I can, and offer a <b>better option</b> that reaches the same goal. In the end, it is their store. If they still want it, I do it, and I <b>write down</b> the risk.</p></div>
+              </details>
+              <details class="qa-item">
+                <summary><span class="qa-n">14</span><span class="qa-tag">Story</span><span class="qa-q">What is your biggest technical mistake?</span></summary>
+                <div class="qa-a"><p>In my first year as a developer, I pushed a project to a <b>public GitHub repo</b> — and the <b>Shopify API token</b> was inside the code. A few hours later, Shopify sent me an <b>email</b>: they found the token on GitHub. I was scared, but I acted fast: I <b>revoked the token</b> and made a new one, <b>removed it from the code and the Git history</b>, and checked that nothing bad happened. I also told my lead. Since then, secrets always go in a <b>.env</b> file, the .env is in <b>.gitignore</b>, and I check my commits before I push. It was a small mistake, but it taught me to take <b>security</b> seriously.</p><p class="qa-tip">💡 Thứ tự: chuyện gì xảy ra → xử lý ngay (revoke, xoá khỏi history, báo lead) → bài học. Nếu là Storefront token <i>public</i> thì người hỏi có thể nói “token đó vốn public” — hãy chắc chắn đó là loại token nào (Admin <code>shpat_</code> hay Storefront private).</p></div>
+              </details>
+            </div>
+          </div>
+        </section>
+      </main>
+      </div>
+      <div class="notes-panel" id="notes-panel"></div>
+    </div>
+
+    <footer class="bottombar">
+      <div class="controls">
+        <button class="nav-btn" type="button" id="prev">Back</button>
+        <button class="nav-btn" type="button" id="next">Next</button>
+        <div class="dots" id="dots"></div>
+      </div>
+      <span>Arrows to move · F fullscreen · N speaker notes</span>
+    </footer>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const dots = document.querySelector("#dots");
+    const label = document.querySelector("#slide-label");
+    const notesPanel = document.querySelector("#notes-panel");
+    const stage = document.querySelector("#stage");
+    const frameBox = document.querySelector("#frame-box");
+    let index = 0;
+
+    // Footer on every slide (also printed).
+    const deckCount = slides.filter((s) => !s.classList.contains("qa-slide")).length;
+    slides.forEach((slide, i) => {
+      const foot = document.createElement("div");
+      foot.className = "slide-foot";
+      const pad = (n) => String(n).padStart(2, "0");
+      const num = slide.classList.contains("qa-slide")
+        ? 'Q&amp;A'
+        : pad(i + 1) + ' <span>/ ' + pad(deckCount) + '</span>';
+      foot.innerHTML = '<span>Anden Do · Shopify developer</span><span class="num">' + num + '</span>';
+      slide.insertBefore(foot, slide.querySelector(".notes"));
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("aria-label", "Slide " + (i + 1));
+      button.addEventListener("click", () => go(i));
+      dots.appendChild(button);
+    });
+
+    function fit() {
+      const notesH = document.body.classList.contains("show-notes") ? notesPanel.offsetHeight + 14 : 0;
+      const availW = window.innerWidth - 32;
+      const availH = window.innerHeight - 100 - notesH;
+      const s = Math.max(0.2, Math.min(availW / 1280, availH / 720));
+      stage.style.transform = "scale(" + s + ")";
+      frameBox.style.width = 1280 * s + "px";
+      frameBox.style.height = 720 * s + "px";
+      notesPanel.style.width = 1280 * s + "px";
+    }
+
+    function go(next) {
+      index = Math.max(0, Math.min(slides.length - 1, next));
+      slides.forEach((slide, i) => slide.classList.toggle("is-active", i === index));
+      Array.from(dots.children).forEach((dot, i) => dot.classList.toggle("is-active", i === index));
+      label.textContent = (index + 1) + " / " + slides.length;
+      history.replaceState(null, "", "#" + (index + 1));
+      const note = slides[index].querySelector(".notes");
+      notesPanel.textContent = note ? note.textContent.trim().replace(/\n\s+/g, "\n") : "";
+      fit();
+    }
+
+    document.querySelector("#prev").addEventListener("click", () => go(index - 1));
+    document.querySelector("#next").addEventListener("click", () => go(index + 1));
+    window.addEventListener("resize", fit);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+        event.preventDefault();
+        go(index + 1);
+      }
+      if (event.key === "ArrowLeft" || event.key === "PageUp") go(index - 1);
+      if (event.key === "Home") go(0);
+      if (event.key === "End") go(slides.length - 1);
+      if (event.key.toLowerCase() === "n" && !event.metaKey && !event.ctrlKey) {
+        document.body.classList.toggle("show-notes");
+        fit();
+      }
+      if (event.key.toLowerCase() === "f" && !event.metaKey && !event.ctrlKey) {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      }
+    });
+
+    const fromHash = Number(location.hash.replace("#", ""));
+    go(Number.isFinite(fromHash) && fromHash > 0 ? fromHash - 1 : 0);
+  </script>
+</body>
+</html>
